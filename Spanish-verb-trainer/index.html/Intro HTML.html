@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Spanish Conjugation Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 2em; }
+    .container { background: #fff; max-width: 400px; margin: auto; padding: 2em; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1);}
+    h2, h3 { text-align: center; }
+    .button { display: block; width: 80%; margin: 2em auto 0; padding: 0.7em; font-size: 1em; background: #007ae1; color: #fff; border: none; border-radius: 6px; cursor: pointer;}
+    .button:hover { background: #005bb5; }
+    .question { font-size: 1.1em; margin-bottom: 1em; }
+    input[type="text"] { width: 225px; height: 25px; padding: 1em; margin-bottom: 1em; }
+    .feedback { font-weight: bold; margin-bottom: 1em;}
+    .stats { margin-top: 2em; }
+    .correct { color: green; }
+    .incorrect { color: red; }
+    #quizPage, #dashboard { display: none; }
+    .visible { display: block; }
+    
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</div>
+
+</head>
+<body>
+  <!-- DASHBOARD -->
+  <div id="dashboard">
+    <h2>Spanish Verb Conjugation Trainer</h2>
+    <h3>Welcome!</h3>
+    <p>
+      Practice your Spanish verb conjugations with rapid-fire quizzes.<br>
+      Track your performance and accuracy with real-time feedback.
+    </p>
+    <button class="button" id="startQuizBtn">Start Quiz</button>
+    <hr>
+    <p>
+      <i>More features coming soon!</i>
+    </p>
+  </div>
+
+  
+  <!-- QUIZ PAGE -->
+  <div class="container" id="quizPage">
+    <h2>Spanish Verb Conjugation</h2>
+    <div class="question" id="question"></div>
+    <input type="text" id="answer" placeholder="Enter conjugation here" >
+    <button class="button" id="submit">Submit</button>
+    <div class="feedback" id="feedback"></div>
+    <div class="stats" id="stats"></div>
+    <button class="button" id="backBtn" style="background: #777; margin-top: 1em;">Back to Dashboard</button>
+    <canvas id="accuracyChart" width="350" height="120"></canvas>
+  </div>
+
+    <!-- Accent Helper Info Box -->
+  <div class="accent-box" style="background:#eef6ff; border:1px solid #b3d1ff; padding:1em; margin-bottom:1em; border-radius:6px;">
+    <strong>Tip:</strong> You can type accents using capital letters!
+    <ul style="margin-top:0.5em; margin-bottom:0;">
+      <li> A → á</li>
+      <li> E → é</li>
+      <li> I → í</li>
+      <li> O → ó</li>
+      <li> U → ú</li>
+      <li> N → ñ</li>
+    </ul>
+  </div>
+
+  <script>
+  // Conjugation data (basic sample)
+  const verbs = {
+    hablar: {
+  present: { yo: "hablo", tú: "hablas", él: "habla", nosotros: "hablamos", vosotros: "habláis", ellos: "hablan" },
+  preterite: { yo: "hablé", tú: "hablaste", él: "habló", nosotros: "hablamos", vosotros: "hablasteis", ellos: "hablaron" },
+  imperfect: { yo: "hablaba", tú: "hablabas", él: "hablaba", nosotros: "hablábamos", vosotros: "hablabais", ellos: "hablaban" },
+  future: { yo: "hablaré", tú: "hablarás", él: "hablará", nosotros: "hablaremos", vosotros: "hablaréis", ellos: "hablarán" },
+  subjunctive: { yo: "hable", tú: "hables", él: "hable", nosotros: "hablemos", vosotros: "habléis", ellos: "hablen" },
+  conditional: { yo: "hablaría", tú: "hablarías", él: "hablaría", nosotros: "hablaríamos", vosotros: "hablaríais", ellos: "hablarían" }
+},
+comer: {
+  present: { yo: "como", tú: "comes", él: "come", nosotros: "comemos", vosotros: "coméis", ellos: "comen" },
+  preterite: { yo: "comí", tú: "comiste", él: "comió", nosotros: "comimos", vosotros: "comisteis", ellos: "comieron" },
+  imperfect: { yo: "comía", tú: "comías", él: "comía", nosotros: "comíamos", vosotros: "comíais", ellos: "comían" },
+  future: { yo: "comeré", tú: "comerás", él: "comerá", nosotros: "comeremos", vosotros: "comeréis", ellos: "comerán" },
+  subjunctive: { yo: "coma", tú: "comas", él: "coma", nosotros: "comamos", vosotros: "comáis", ellos: "coman" },
+  conditional: { yo: "comería", tú: "comerías", él: "comería", nosotros: "comeríamos", vosotros: "comeríais", ellos: "comerían" }
+},
+vivir: {
+  present: { yo: "vivo", tú: "vives", él: "vive", nosotros: "vivimos", vosotros: "vivís", ellos: "viven" },
+  preterite: { yo: "viví", tú: "viviste", él: "vivió", nosotros: "vivimos", vosotros: "vivisteis", ellos: "vivieron" },
+  imperfect: { yo: "vivía", tú: "vivías", él: "vivía", nosotros: "vivíamos", vosotros: "vivíais", ellos: "vivían" },
+  future: { yo: "viviré", tú: "vivirás", él: "vivirá", nosotros: "viviremos", vosotros: "viviréis", ellos: "vivirán" },
+  subjunctive: { yo: "viva", tú: "vivas", él: "viva", nosotros: "vivamos", vosotros: "viváis", ellos: "vivan" },
+  conditional: { yo: "viviría", tú: "vivirías", él: "viviría", nosotros: "viviríamos", vosotros: "viviríais", ellos: "vivirían" }
+},
+tener: {
+  present: { yo: "tengo", tú: "tienes", él: "tiene", nosotros: "tenemos", vosotros: "tenéis", ellos: "tienen" },
+  preterite: { yo: "tuve", tú: "tuviste", él: "tuvo", nosotros: "tuvimos", vosotros: "tuvisteis", ellos: "tuvieron" },
+  imperfect: { yo: "tenía", tú: "tenías", él: "tenía", nosotros: "teníamos", vosotros: "teníais", ellos: "tenían" },
+  future: { yo: "tendré", tú: "tendrás", él: "tendrá", nosotros: "tendremos", vosotros: "tendréis", ellos: "tendrán" },
+  subjunctive: { yo: "tenga", tú: "tengas", él: "tenga", nosotros: "tengamos", vosotros: "tengáis", ellos: "tengan" },
+  conditional: { yo: "tendría", tú: "tendrías", él: "tendría", nosotros: "tendríamos", vosotros: "tendríais", ellos: "tendrían" }
+},
+hacer: {
+  present: { yo: "hago", tú: "haces", él: "hace", nosotros: "hacemos", vosotros: "hacéis", ellos: "hacen" },
+  preterite: { yo: "hice", tú: "hiciste", él: "hizo", nosotros: "hicimos", vosotros: "hicisteis", ellos: "hicieron" },
+  imperfect: { yo: "hacía", tú: "hacías", él: "hacía", nosotros: "hacíamos", vosotros: "hacíais", ellos: "hacían" },
+  future: { yo: "haré", tú: "harás", él: "hará", nosotros: "haremos", vosotros: "haréis", ellos: "harán" },
+  subjunctive: { yo: "haga", tú: "hagas", él: "haga", nosotros: "hagamos", vosotros: "hagáis", ellos: "hagan" },
+  conditional: { yo: "haría", tú: "harías", él: "haría", nosotros: "haríamos", vosotros: "haríais", ellos: "harían" }
+},
+querer: {
+  present: { yo: "quiero", tú: "quieres", él: "quiere", nosotros: "queremos", vosotros: "queréis", ellos: "quieren" },
+  preterite: { yo: "quise", tú: "quisiste", él: "quiso", nosotros: "quisimos", vosotros: "quisisteis", ellos: "quisieron" },
+  imperfect: { yo: "quería", tú: "querías", él: "quería", nosotros: "queríamos", vosotros: "queríais", ellos: "querían" },
+  future: { yo: "querré", tú: "querrás", él: "querrá", nosotros: "querremos", vosotros: "querréis", ellos: "querrán" },
+  subjunctive: { yo: "quiera", tú: "quieras", él: "quiera", nosotros: "queramos", vosotros: "queráis", ellos: "quieran" },
+  conditional: { yo: "querría", tú: "querrías", él: "querría", nosotros: "querríamos", vosotros: "querríais", ellos: "querrían" }
+},
+llevar: {
+  present: { yo: "llevo", tú: "llevas", él: "lleva", nosotros: "llevamos", vosotros: "lleváis", ellos: "llevan" },
+  preterite: { yo: "llevé", tú: "llevaste", él: "llevó", nosotros: "llevamos", vosotros: "llevasteis", ellos: "llevaron" },
+  imperfect: { yo: "llevaba", tú: "llevabas", él: "llevaba", nosotros: "llevábamos", vosotros: "llevabais", ellos: "llevaban" },
+  future: { yo: "llevaré", tú: "llevarás", él: "llevará", nosotros: "llevaremos", vosotros: "llevaréis", ellos: "llevarán" },
+  subjunctive: { yo: "lleve", tú: "lleves", él: "lleve", nosotros: "llevemos", vosotros: "llevéis", ellos: "lleven" },
+  conditional: { yo: "llevaría", tú: "llevarías", él: "llevaría", nosotros: "llevaríamos", vosotros: "llevaríais", ellos: "llevarían" }
+},
+ver: {
+  present: { yo: "veo", tú: "ves", él: "ve", nosotros: "vemos", vosotros: "veis", ellos: "ven" },
+  preterite: { yo: "vi", tú: "viste", él: "vio", nosotros: "vimos", vosotros: "visteis", ellos: "vieron" },
+  imperfect: { yo: "veía", tú: "veías", él: "veía", nosotros: "veíamos", vosotros: "veíais", ellos: "veían" },
+  future: { yo: "veré", tú: "verás", él: "verá", nosotros: "veremos", vosotros: "veréis", ellos: "verán" },
+  subjunctive: { yo: "vea", tú: "veas", él: "vea", nosotros: "veamos", vosotros: "veáis", ellos: "vean" },
+  conditional: { yo: "vería", tú: "verías", él: "vería", nosotros: "veríamos", vosotros: "veríais", ellos: "verían" }
+},
+poner: {
+  present: { yo: "pongo", tú: "pones", él: "pone", nosotros: "ponemos", vosotros: "ponéis", ellos: "ponen" },
+  preterite: { yo: "puse", tú: "pusiste", él: "puso", nosotros: "pusimos", vosotros: "pusisteis", ellos: "pusieron" },
+  imperfect: { yo: "ponía", tú: "ponías", él: "ponía", nosotros: "poníamos", vosotros: "poníais", ellos: "ponían" },
+  future: { yo: "pondré", tú: "pondrás", él: "pondrá", nosotros: "pondremos", vosotros: "pondréis", ellos: "pondrán" },
+  subjunctive: { yo: "ponga", tú: "pongas", él: "ponga", nosotros: "pongamos", vosotros: "pongáis", ellos: "pongan" },
+  conditional: { yo: "pondría", tú: "pondrías", él: "pondría", nosotros: "pondríamos", vosotros: "pondríais", ellos: "pondrían" }
+},
+llegar: {
+  present: { yo: "llego", tú: "llegas", él: "llega", nosotros: "llegamos", vosotros: "llegáis", ellos: "llegan" },
+  preterite: { yo: "llegué", tú: "llegaste", él: "llegó", nosotros: "llegamos", vosotros: "llegasteis", ellos: "llegaron" },
+  imperfect: { yo: "llegaba", tú: "llegabas", él: "llegaba", nosotros: "llegábamos", vosotros: "llegabais", ellos: "llegaban" },
+  future: { yo: "llegaré", tú: "llegarás", él: "llegará", nosotros: "llegaremos", vosotros: "llegaréis", ellos: "llegarán" },
+  subjunctive: { yo: "llegue", tú: "llegues", él: "llegue", nosotros: "lleguemos", vosotros: "lleguéis", ellos: "lleguen" },
+  conditional: { yo: "llegaría", tú: "llegarías", él: "llegaría", nosotros: "llegaríamos", vosotros: "llegaríais", ellos: "llegarían" }
+},
+deber: {
+  present: { yo: "debo", tú: "debes", él: "debe", nosotros: "debemos", vosotros: "debéis", ellos: "deben" },
+  preterite: { yo: "debí", tú: "debiste", él: "debió", nosotros: "debimos", vosotros: "debisteis", ellos: "debieron" },
+  imperfect: { yo: "debía", tú: "debías", él: "debía", nosotros: "debíamos", vosotros: "debíais", ellos: "debían" },
+  future: { yo: "deberé", tú: "deberás", él: "deberá", nosotros: "deberemos", vosotros: "deberéis", ellos: "deberán" },
+  subjunctive: { yo: "deba", tú: "debas", él: "deba", nosotros: "debamos", vosotros: "debáis", ellos: "deban" },
+  conditional: { yo: "debería", tú: "deberías", él: "debería", nosotros: "deberíamos", vosotros: "deberíais", ellos: "deberían" }
+},
+salir: {
+  present: { yo: "salgo", tú: "sales", él: "sale", nosotros: "salimos", vosotros: "salís", ellos: "salen" },
+  preterite: { yo: "salí", tú: "saliste", él: "salió", nosotros: "salimos", vosotros: "salisteis", ellos: "salieron" },
+  imperfect: { yo: "salía", tú: "salías", él: "salía", nosotros: "salíamos", vosotros: "salíais", ellos: "salían" },
+  future: { yo: "saldré", tú: "saldrás", él: "saldrá", nosotros: "saldremos", vosotros: "saldréis", ellos: "saldrán" },
+  subjunctive: { yo: "salga", tú: "salgas", él: "salga", nosotros: "salgamos", vosotros: "salgáis", ellos: "salgan" },
+  conditional: { yo: "saldría", tú: "saldrías", él: "saldría", nosotros: "saldríamos", vosotros: "saldríais", ellos: "saldrían" }
+},
+pensar: {
+  present: { yo: "pienso", tú: "piensas", él: "piensa", nosotros: "pensamos", vosotros: "pensáis", ellos: "piensan" },
+  preterite: { yo: "pensé", tú: "pensaste", él: "pensó", nosotros: "pensamos", vosotros: "pensasteis", ellos: "pensaron" },
+  imperfect: { yo: "pensaba", tú: "pensabas", él: "pensaba", nosotros: "pensábamos", vosotros: "pensabais", ellos: "pensaban" },
+  future: { yo: "pensaré", tú: "pensarás", él: "pensará", nosotros: "pensaremos", vosotros: "pensaréis", ellos: "pensarán" },
+  subjunctive: { yo: "piense", tú: "pienses", él: "piense", nosotros: "pensemos", vosotros: "penséis", ellos: "piensen" },
+  conditional: { yo: "pensaría", tú: "pensarías", él: "pensaría", nosotros: "pensaríamos", vosotros: "pensaríais", ellos: "pensarían" }
+}
+
+  };
+  const tenses = ["present", "preterite", "imperfect"];
+  const subjects = ["yo", "tú", "él", "nosotros", "vosotros", "ellos"];
+  let stats = [];
+  let current = {};
+  let tenseStats = {
+    present: { correct: 0, total: 0 },
+    preterite: { correct: 0, total: 0 },
+    imperfect: { correct: 0, total: 0 },
+  // Add additional tenses as needed
+};
+
+  function randomKey(obj) {
+    const keys = Object.keys(obj);
+    return keys[Math.floor(Math.random() * keys.length)];
+  }
+
+ function generateQuestion() {
+  const availableVerbs = Object.keys(verbs);
+
+  // Use selected tenses from settings
+  const validTenses = quizSettings.tenses.length ? quizSettings.tenses : ["present"];
+
+  // Randomly select a verb and tense based on chosen sets
+  const verb = availableVerbs[Math.floor(Math.random() * availableVerbs.length)];
+  const tense = validTenses[Math.floor(Math.random() * validTenses.length)];
+
+  // Skip if that tense doesn't exist for this verb (sanity check)
+  if (!verbs[verb][tense]) {
+    generateQuestion();
+    return;
+  }
+
+  const subjects = Object.keys(verbs[verb][tense]);
+  const subject = subjects[Math.floor(Math.random() * subjects.length)];
+
+  // Build question object
+  current = { verb, tense, subject, answer: verbs[verb][tense][subject] };
+
+  document.getElementById("question").textContent =
+    `${verb} | ${tense} tense | ${subject}`;
+
+  document.getElementById("answer").value = "";
+  document.getElementById("feedback").textContent = "";
+}
+
+  function submitAnswer() {
+    const user = document.getElementById("answer").value.trim().toLowerCase();
+    const correct = current.answer.toLowerCase();
+    let feedback = "";
+    let result = false;
+    if (user === correct) {
+      feedback = "Correct!";
+      document.getElementById("feedback").className = "feedback correct";
+      result = true;
+    } else {
+      feedback = `Incorrect. Correct answer: ${current.answer}`;
+      document.getElementById("feedback").className = "feedback incorrect";
+    }
+    document.getElementById("feedback").textContent = feedback;
+    stats.push({
+      verb: current.verb,
+      tense: current.tense,
+      subject: current.subject,
+      userAnswer: user,
+      correctAnswer: current.answer,
+      result: result
+    });
+    updateStats();
+    renderAccuracyChart();
+    setTimeout(generateQuestion, 1200);
+  }
+ 
+  const accentMap = {
+  "A": "á",
+  "E": "é",
+  "I": "í",
+  "O": "ó",
+  "U": "ú",
+  "N": "ñ"
+};
+
+const answerInput = document.getElementById("answer");
+const tooltip = document.getElementById("accentTooltip");
+
+answerInput.addEventListener("keydown", function (e) {
+  // Only trigger when Shift + accentable key is pressed
+  if (e.shiftKey && accentMap[e.key.toUpperCase()]) {
+    e.preventDefault(); // Stop the normal capital from being typed
+
+    const accentChar = accentMap[e.key.toUpperCase()];
+    const start = this.selectionStart;
+    const end = this.selectionEnd;
+
+    // Insert the accent character at cursor
+    this.value = this.value.slice(0, start) + accentChar + this.value.slice(end);
+    this.selectionStart = this.selectionEnd = start + 1;
+
+    // Show tooltip feedback
+    const rect = this.getBoundingClientRect();
+    tooltip.textContent = `${e.key.toUpperCase()} → ${accentChar}`;
+    tooltip.style.top = rect.top - 35 + window.scrollY + "px";
+    tooltip.style.left = rect.left + 10 + "px";
+    tooltip.style.display = "block";
+    tooltip.style.opacity = "1";
+
+    setTimeout(() => {
+      tooltip.style.transition = "opacity 0.6s";
+      tooltip.style.opacity = "0";
+      setTimeout(() => (tooltip.style.display = "none"), 600);
+    }, 700);
+  }
+});
+
+  function updateStats() {
+    const attempted = stats.length;
+    const correct = stats.filter(s => s.result).length;
+    let acc = attempted ? ((correct / attempted) * 100).toFixed(1) : 0;
+    document.getElementById("stats").innerHTML =
+      `<div>Questions answered: ${attempted}</div>
+       <div>Correct: ${correct}</div>
+       <div>Accuracy: ${acc}%</div>`;
+  }
+let accuracyChart = null;
+
+function renderAccuracyChart() {
+  const attempted = stats.length;
+  const correct = stats.filter(s => s.result).length;
+
+  if (attempted === 0) {
+    document.getElementById('accuracyChart').style.display = 'none';
+    return;
+  } else {
+    document.getElementById('accuracyChart').style.display = 'block';
+  }
+
+  if (accuracyChart) accuracyChart.destroy();
+
+  const ctx = document.getElementById('accuracyChart').getContext('2d');
+  accuracyChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Correct', 'Incorrect'],
+      datasets: [{
+        data: [correct, attempted - correct],
+        backgroundColor: ['#4caf50', '#f44336']
+      }]
+    },
+    options: {
+      responsive: false,
+      plugins: {
+        legend: { display: true }
+      }
+    }
+  });
+}
+
+  function showPage(pageId) {
+    //alert(pageId)
+    document.getElementById("dashboard").classList.remove("visible");
+    document.getElementById("quizPage").classList.remove("visible");
+    document.getElementById(pageId).style.display="block";
+  }
+
+  // Event listeners for navigation
+  document.getElementById("startQuizBtn").addEventListener("click", function() {
+    showPage("quizPage");
+    generateQuestion();
+    updateStats();
+  });
+
+  document.getElementById("backBtn").addEventListener("click", function() {
+    showPage("dashboard");
+  });
+
+  document.getElementById("submit").addEventListener("click", submitAnswer);
+  document.getElementById("answer").addEventListener("keyup", function(e) {
+    if (e.key === "Enter") submitAnswer();
+  });
+
+  // Show dashboard on load
+  showPage("dashboard");
+  </script>
+</body>
+</html> 
+ 
+<!-- Add inside your quiz container, below the "Back to Dashboard" button -->
+<button class="button" id="teacherSettingsBtn" style="background:#ff9800; margin-top:1em;">Teacher Settings</button>
+
+<!-- Popup overlay for teacher settings -->
+<div id="teacherSettingsOverlay" style="
+  display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.6); backdrop-filter:blur(2px);
+  justify-content:center; align-items:center; z-index:20;">
+  <div style="
+    background:#fff; padding:2em; max-width:450px; width:90%;
+    border-radius:8px; box-shadow:0 4px 10px rgba(0,0,0,0.3); position:relative;">
+    
+    <h2>Teacher Settings</h2>
+    <p>Select active professions and tenses:</p>
+
+    <!-- Profession Toggles -->
+    <h3>Professions</h3>
+    <div id="professionToggles" class="toggle-grid">
+      <label><input type="checkbox" value="healthcare" checked> Healthcare</label>
+      <label><input type="checkbox" value="finance"> Finance</label>
+      <label><input type="checkbox" value="education"> Education</label>
+      <label><input type="checkbox" value="engineering"> Engineering</label>
+      <label><input type="checkbox" value="law"> Law</label>
+      <label><input type="checkbox" value="hospitality"> Hospitality</label>
+    </div>
+
+    <!-- Tense Toggles -->
+    <h3>Tenses</h3>
+    <div id="tenseToggles" class="toggle-grid">
+      <label><input type="checkbox" value="present" checked> Present</label>
+      <label><input type="checkbox" value="preterite"> Preterite</label>
+      <label><input type="checkbox" value="imperfect"> Imperfect</label>
+      <label><input type="checkbox" value="future"> Future</label>
+      <label><input type="checkbox" value="conditional"> Conditional</label>
+      <label><input type="checkbox" value="subjunctive"> Subjunctive</label>
+    </div>
+
+    <div style="text-align:right; margin-top:1.5em;">
+      <button class="button" id="saveSettingsBtn">Save Settings</button>
+      <button class="button" id="cancelSettingsBtn" style="background:#777;">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .toggle-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:0.4em 1em;
+    margin-bottom:1.5em;
+  }
+  .toggle-grid label {
+    background:#f0f7ff;
+    border:1px solid #c7dafc;
+    padding:0.5em 0.7em;
+    border-radius:6px;
+    cursor:pointer;
+  }
+  .toggle-grid input[type="checkbox"] {
+    margin-right:0.4em;
+    accent-color:#007ae1;
+  }
+</style>
+
+<script>
+  // Settings store
+  const quizSettings = {
+    professions: ["healthcare"],
+    tenses: ["present"]
+  };
+
+  const overlay = document.getElementById("teacherSettingsOverlay");
+  const settingsBtn = document.getElementById("teacherSettingsBtn");
+  const saveBtn = document.getElementById("saveSettingsBtn");
+  const cancelBtn = document.getElementById("cancelSettingsBtn");
+
+  // Open teacher settings
+  settingsBtn.addEventListener("click", () => {
+    overlay.style.display = "flex";
+  });
+
+  // Save changes and return to quiz
+  saveBtn.addEventListener("click", () => {
+    const selectedProfessions = Array.from(document.querySelectorAll('#professionToggles input:checked'))
+      .map(el => el.value);
+    const selectedTenses = Array.from(document.querySelectorAll('#tenseToggles input:checked'))
+      .map(el => el.value);
+
+    quizSettings.professions = selectedProfessions;
+    quizSettings.tenses = selectedTenses;
+
+    overlay.style.display = "none"; // Close overlay and go back to quiz
+    alert(`Settings saved!\n\nProfessions: ${selectedProfessions.join(", ")}\nTenses: ${selectedTenses.join(", ")}`);
+  });
+
+  // Cancel and go back without saving
+  cancelBtn.addEventListener("click", () => {
+    overlay.style.display = "none";
+  });
+</script>
